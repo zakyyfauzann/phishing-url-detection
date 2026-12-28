@@ -1,0 +1,20 @@
+{
+    "project_name": "Phishing URL Detection",
+    "primary_model": "CNN 1D",
+    "models": {
+        "CNN 1D": "models/cnn_combined.keras",
+        "LSTM": "models/lstm_combined.keras",
+        "GRU": "models/gru_combined.keras"
+    },
+    "tokenizer": "preprocessing/tokenizer.json",
+    "max_len": 200,
+    "vocabulary_size": 158,
+    "threshold": 0.5,
+    "normalization": "remove_http_root_slash",
+    "label_mapping": {
+        "0": "Legitimate",
+        "1": "Phishing"
+    },
+    "tensorflow_version": "2.22.0",
+    "python_version": "3.13.18"
+}

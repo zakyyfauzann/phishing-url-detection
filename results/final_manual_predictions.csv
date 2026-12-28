@@ -1,0 +1,31 @@
+URL,Model,Prediction,Phishing Score (%)
+https://www.google.com,CNN 1D,Legitimate,0.2552801
+https://www.google.com/,CNN 1D,Legitimate,0.2552801
+https://www.wikipedia.org,CNN 1D,Legitimate,0.005441563
+https://www.wikipedia.org/,CNN 1D,Legitimate,0.005441563
+https://www.umm.ac.id,CNN 1D,Legitimate,0.06074856
+https://www.umm.ac.id/,CNN 1D,Legitimate,0.06074856
+https://en.wikipedia.org/wiki/Machine_learning,CNN 1D,Legitimate,0.007259961
+https://github.com/tensorflow/tensorflow,CNN 1D,Legitimate,14.083858
+https://docs.python.org/3/tutorial/index.html,CNN 1D,Legitimate,31.757036
+https://www.google.com/search?q=machine+learning,CNN 1D,Phishing,99.99887
+https://www.google.com,LSTM,Legitimate,0.15548696
+https://www.google.com/,LSTM,Legitimate,0.15548696
+https://www.wikipedia.org,LSTM,Legitimate,0.023925852
+https://www.wikipedia.org/,LSTM,Legitimate,0.023925852
+https://www.umm.ac.id,LSTM,Legitimate,0.070519924
+https://www.umm.ac.id/,LSTM,Legitimate,0.070519924
+https://en.wikipedia.org/wiki/Machine_learning,LSTM,Legitimate,0.24375778
+https://github.com/tensorflow/tensorflow,LSTM,Legitimate,31.827581
+https://docs.python.org/3/tutorial/index.html,LSTM,Legitimate,29.857925
+https://www.google.com/search?q=machine+learning,LSTM,Phishing,99.956665
+https://www.google.com,GRU,Legitimate,0.15424182
+https://www.google.com/,GRU,Legitimate,0.15424182
+https://www.wikipedia.org,GRU,Legitimate,0.18318483
+https://www.wikipedia.org/,GRU,Legitimate,0.18318483
+https://www.umm.ac.id,GRU,Legitimate,0.11110817
+https://www.umm.ac.id/,GRU,Legitimate,0.11110817
+https://en.wikipedia.org/wiki/Machine_learning,GRU,Legitimate,0.5578169
+https://github.com/tensorflow/tensorflow,GRU,Legitimate,27.156322
+https://docs.python.org/3/tutorial/index.html,GRU,Legitimate,42.20215
+https://www.google.com/search?q=machine+learning,GRU,Phishing,99.99989
