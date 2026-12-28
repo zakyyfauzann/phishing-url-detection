@@ -6,6 +6,12 @@ Aplikasi ini membantu pengguna memeriksa indikasi phishing dari alamat URL sebel
 
 Aplikasi menganalisis teks URL tanpa mengunjungi situs tujuan. Hasilnya merupakan indikasi berdasarkan pola yang dipelajari model, bukan jaminan bahwa sebuah situs aman atau berbahaya.
 
+## Live Demo
+
+Aplikasi dapat diakses secara online melalui Streamlit Community Cloud.
+
+[Deteksi Phishing URL](https://phishing-uap-zakyy.streamlit.app)
+
 ## Tujuan
 
 - Membangun sistem klasifikasi URL legitimate dan phishing berbasis character-level deep learning.
