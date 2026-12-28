@@ -36,7 +36,7 @@ Data berasal dari dua sumber publik:
 - [PhiUSIIL Phishing URL Dataset — UCI Machine Learning Repository](https://archive.ics.uci.edu/dataset/967/phiusil-phishing-url-dataset)
 - [PhreshPhish — Hugging Face](https://huggingface.co/datasets/phreshphish/phreshphish)
 
-PhiUSIIL digunakan sebagai dataset awal. Data tambahan dari PhreshPhish digunakan untuk memperluas variasi pola URL dalam data latih, dengan bagian pengujian eksternal dipisahkan dari data latih dan validasi.
+PhiUSIIL digunakan sebagai dataset awal. Data tambahan dari PhreshPhish (revisi v1.0.1) digunakan untuk memperluas variasi pola URL pada training dan validation. Sampel eksternal diambil dari test split resmi PhreshPhish dan disaring agar domainnya tidak tumpang tindih dengan data gabungan.
 
 ### Pembagian data akhir
 
@@ -50,7 +50,7 @@ PhiUSIIL digunakan sebagai dataset awal. Data tambahan dari PhreshPhish digunaka
 
 External testing terdiri atas 5.000 URL legitimate dan 5.000 URL phishing. Pemisahan domain digunakan untuk mengurangi risiko kebocoran data antarsplit. Jumlah 10.000 sampel eksternal tidak termasuk dalam total dataset gabungan.
 
-Label yang digunakan pada sistem: `0 = Legitimate` dan `1 = Phishing`.
+Label yang digunakan pada sistem: `0 = Legitimate` dan `1 = Phishing`. PhiUSIIL awalnya menggunakan 1 untuk legitimate dan 0 untuk phishing. Label PhreshPhish (`benign` dan `phish`) disesuaikan dengan format PhiUSIIL terlebih dahulu, lalu target model diubah menggunakan `1 - label` pada proses encoding. Aturan yang sama diterapkan pada data pengujian.
 
 ## Alur pengembangan model
 
@@ -58,29 +58,27 @@ Diagram berikut merangkum proses eksperimen di Google Colab hingga model dapat d
 
 ```mermaid
 flowchart TD
-    A["Dataset awal PhiUSIIL"] --> B["Cleaning dan normalisasi URL"]
-    B --> C["Eksperimen awal"]
-    C --> D["Evaluasi awal pada data eksternal"]
-    P["PhreshPhish"] --> Q["Sampel eksternal terpisah - 10.000 URL"]
-    Q --> D
-    P --> R["Data tambahan untuk enrichment"]
-    B --> E["Data enrichment"]
-    R --> E
-    D --> E
-    E --> F["Pembagian data berbasis domain"]
-    F --> G["Training"]
-    F --> H["Validation"]
-    F --> I["Internal testing"]
-    G --> J["Character-level encoding: vocabulary dan panjang 200"]
-    J --> K["Training CNN 1D, LSTM, GRU"]
-    H --> L["Validasi dan pemilihan konfigurasi"]
-    K --> L
-    L --> M["Model terpilih dan model pembanding"]
-    I --> N["Internal dan external testing akhir"]
-    Q --> N
+    A["PhiUSIIL - 235.795 URL"] --> B["Cleaning - 235.370 URL"]
+    B --> C["GroupShuffleSplit dan character-level encoding"]
+    C --> D["Baseline dan tuning - 6 model"]
+    D --> E["Evaluasi internal, manual testing, analisis bias URL"]
+    E --> F["Normalisasi URL dan cleaning ulang - 234.908 URL"]
+    F --> G["Training normalized - 3 model"]
+    G --> H["Evaluasi internal dan manual testing"]
+    H --> I["Data enrichment"]
+    P["PhreshPhish: train split - 60.000 sampel"] --> R["Filter URL dan domain - 55.337 URL"]
+    R --> I
+    I --> J["Data gabungan dan split berbasis domain - 290.245"]
+    J --> K["Encoding: vocabulary dari training, panjang 200"]
+    K --> L["Training combined - 3 model"]
+    L --> M["Validation F1: pilih CNN 1D sebagai model utama"]
+    T["PhreshPhish: test split resmi"] --> U["Filter domain terpisah dan sampel 10.000 URL"]
+    U --> N["Evaluasi internal dan eksternal akhir"]
     M --> N
-    N --> O["Ekspor model, tokenizer, konfigurasi, dan hasil evaluasi"]
-    O --> S["Integrasi ke Streamlit"]
+    G --> V["Perbandingan normalized dan combined pada external test yang sama"]
+    N --> V
+    V --> O["Ekspor model, tokenizer, konfigurasi dan hasil"]
+    O --> S["Integrasi dan deployment Streamlit"]
 ```
 
 Pembentukan vocabulary menggunakan data training. URL validation dan testing ditransformasikan menggunakan vocabulary dan aturan preprocessing yang sama, tanpa mempelajari ulang vocabulary dari data uji.
@@ -114,7 +112,11 @@ Ketiga arsitektur menerima representasi karakter yang sama. Karena cara mempelaj
 
 ### Ringkasan eksperimen akhir
 
-Sebanyak 12 model dilatih dalam rangkaian eksperimen. Ringkasan berikut menunjukkan konfigurasi akhir ketiga model yang diekspor.
+Sebanyak 12 model dilatih: tiga baseline, tiga tuned, tiga normalized, dan tiga combined. Pada setiap training, model terbaik disimpan berdasarkan validation loss; pilihan konfigurasi antarmodel menggunakan validation F1-Score.
+
+Ketiga model menerima input 200 karakter dengan embedding 64 dimensi. CNN 1D menggunakan 64 filter, kernel berukuran 5, dan GlobalMaxPooling1D. LSTM dan GRU menggunakan 64 unit dengan masking pada token padding. Lapisan klasifikasi memakai Dense 32 unit (ReLU), Dropout 0,3, dan Dense 1 unit (sigmoid). Training menggunakan Adam, binary crossentropy, maksimal 10 epoch, batch size 256, serta early stopping dengan patience 3.
+
+Ringkasan berikut menunjukkan konfigurasi akhir ketiga model yang diekspor.
 
 | Model | Learning rate | Best epoch | Validation accuracy | Validation F1 | Parameter |
 |---|---:|---:|---:|---:|---:|
@@ -197,7 +199,7 @@ GRU memiliki akurasi internal tertinggi dan recall eksternal sedikit lebih tingg
 
 ## Dampak data enrichment
 
-Pada eksperimen awal, performa model turun pada data eksternal. Salah satu masalah yang terlihat adalah tingginya false positive pada URL legitimate dengan variasi path dan parameter. Data tambahan dari PhreshPhish digunakan untuk memperkaya variasi data latih.
+Pada eksperimen awal, seluruh 134.850 URL legitimate PhiUSIIL setelah cleaning tidak memiliki path tambahan, sedangkan sebagian URL phishing memiliki path atau garis miring root. Manual testing menunjukkan bahwa penambahan garis miring pada alamat legitimate dapat mengubah prediksi menjadi phishing. Normalisasi mengurangi masalah format alamat utama, tetapi URL legitimate dengan path seperti artikel Wikipedia masih dapat salah diklasifikasikan. Normalisasi memperbaiki konsistensi URL dengan dan tanpa garis miring root, tetapi akurasi internal CNN 1D sedikit turun dari 99,83% menjadi 99,75%. Karena variasi URL legitimate dengan path masih kurang, data tambahan dari PhreshPhish digunakan untuk memperkaya variasi URL. Dari 60.000 sampel awal, 55.337 URL dipertahankan setelah cleaning dan penyaringan overlap; sebanyak 47.193 masuk training dan 8.144 masuk validation.
 
 | Model | Accuracy sebelum | Accuracy sesudah | F1 sebelum | F1 sesudah | FP sebelum | FP sesudah |
 |---|---:|---:|---:|---:|---:|---:|
@@ -209,7 +211,7 @@ Pada CNN 1D, akurasi meningkat 38,92 poin persentase dan false positive berkuran
 
 ![Perbandingan model sebelum dan sesudah data enrichment](results/data_enrichment_comparison.png)
 
-Sampel eksternal yang sama digunakan untuk membandingkan kedua versi. Karena hasil awal ikut memotivasi pengayaan data, pengujian eksternal tersebut merupakan tolok ukur perbandingan eksperimen; evaluasi konfirmatori pada dataset baru yang belum pernah digunakan untuk pengambilan keputusan tetap diperlukan.
+Sesuai urutan notebook, diagnosis bias menggunakan EDA dan manual testing dilakukan sebelum enrichment. Model combined telah selesai dilatih dan dipilih berdasarkan validation sebelum sampel external test resmi disiapkan. Pemeriksaan dataset gabungan menunjukkan nol duplikasi URL dan nol overlap domain antarsplit. Kedua versi (normalized dan combined) kemudian dievaluasi pada 10.000 URL eksternal yang sama, dengan pemeriksaan overlap domain bernilai nol. Sampel uji ini seimbang antar kelas dan bukan representasi pasti distribusi URL di internet; pengujian independen tambahan tetap bermanfaat.
 
 ## Struktur project
 
@@ -249,7 +251,7 @@ phishing-url-detection/
 - Streamlit untuk antarmuka aplikasi.
 - Google Colab untuk pengembangan dan training model.
 
-Versi dependensi aplikasi dicatat dalam `requirements.txt`.
+Versi dependensi aplikasi dicatat dalam `requirements.txt`. Eksperimen training dilakukan di Google Colab dan notebook disimpan terpisah. Artefak model yang sudah diekspor memungkinkan pengguna menjalankan dashboard tanpa mengulangi training.
 
 ## Cara menjalankan aplikasi
 
